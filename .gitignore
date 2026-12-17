@@ -1,0 +1,16 @@
+.DS_Store
+*.log
+.env
+.env.*
+*.pem
+*.key
+
+# Rust/Tauri desktop build artifacts
+/node_modules/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/binaries/
+/src-tauri/resources/7zip/
+/src-tauri/resources/licenses/
+/.cache/
+/gofile-core/

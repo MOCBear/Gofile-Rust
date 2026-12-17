@@ -1,0 +1,19 @@
+{
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "externalBin": [
+      "binaries/gofile-server"
+    ],
+    "resources": {
+      "resources/licenses/": "licenses/",
+      "resources/7zip/": "7zip/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

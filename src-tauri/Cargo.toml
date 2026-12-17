@@ -1,0 +1,30 @@
+[package]
+name = "gofile-desktop"
+version = "1.0.0"
+description = "GoFile 本地文件与 MySQL 管理工作台的桌面客户端"
+authors = ["MOCBear"]
+license-file = "../../LICENSE"
+repository = "https://github.com/MOCBear/Gofile"
+homepage = "https://github.com/MOCBear/Gofile"
+edition = "2021"
+rust-version = "1.77.2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

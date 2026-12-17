@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "targets": [
+      "dmg"
+    ],
+    "externalBin": [
+      "binaries/gofile-server",
+      "binaries/gofile-7zz"
+    ],
+    "resources": {
+      "resources/licenses/": "licenses/"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    }
+  }
+}

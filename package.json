@@ -1,0 +1,19 @@
+{
+  "name": "gofile-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GoFile 桌面客户端（Rust + Tauri）",
+  "type": "module",
+  "scripts": {
+    "prepare:sidecar": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && tauri dev",
+    "build": "node scripts/prepare.mjs && tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
