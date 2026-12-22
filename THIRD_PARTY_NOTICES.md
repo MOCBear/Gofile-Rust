@@ -1,6 +1,6 @@
 # GoFile Desktop Third-Party Notices
 
-Rust-Gofile（GoFile 桌面客户端仓库）与 GoFile 项目其他代码一样采用 Business Source License 1.1，详见本仓库根目录 `LICENSE`。
+Gofile-Rust（GoFile 桌面客户端仓库）与 GoFile 项目其他代码一样采用 Business Source License 1.1，详见本仓库根目录 `LICENSE`。
 
 桌面外壳在分发时还包含或链接以下第三方组件：
 
@@ -13,13 +13,13 @@ Rust-Gofile（GoFile 桌面客户端仓库）与 GoFile 项目其他代码一样
 | [Serde](https://serde.rs)（`serde`、`serde_json`） | 启动页错误信息的序列化 | MIT OR Apache-2.0 |
 | [libc](https://github.com/rust-lang/libc) | 在 Unix 上向 Go 后端发送 SIGTERM | MIT OR Apache-2.0 |
 
-Rust 依赖的完整传递闭包及其版本固定在 `src-tauri/Cargo.lock` 中，使用 `cargo metadata` 或 `cargo tree` 可复核。这些依赖大多采用 MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、MPL-2.0、Zlib 或 Unicode-3.0 等宽松许可证；相应许可证文本由 `prepare` 脚本随 GoFile 核心的 `licenses/` 目录打包到桌面应用的 `resources/licenses/third-party/`。
+Rust 依赖的完整传递闭包及其版本固定在 `src-tauri/Cargo.lock` 中，使用 `cargo metadata` 或 `cargo tree` 可复核。这些依赖大多采用 MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC、MPL-2.0、Zlib 或 Unicode-3.0 等宽松许可证；相应许可证文本由 `prepare` 脚本随 Gofile-Core 的 `licenses/` 目录打包到桌面应用的 `resources/licenses/third-party/`。
 
 随包分发的其他组件：
 
-- **GoFile Go 核心**：来自 [MOCBear/Gofile](https://github.com/MOCBear/Gofile)，采用 BSL-1.1，见该仓库的 `LICENSE`。
+- **GoFile Go 核心**：来自 [MOCBear/Gofile-Core](https://github.com/MOCBear/Gofile-Core)，采用 BSL-1.1，见该仓库的 `LICENSE`。
 - **7-Zip 26.06 控制台程序**：Linux/macOS 使用 `7zz`（随包改名为 `gofile-7zz`），Windows 使用 `7z.exe` 与 `7z.dll`。许可证为 LGPL-2.1、BSD 及 unRAR restriction，原文见 Gofile 仓库的 `licenses/7-Zip.txt`（`prepare` 脚本会复制到随包许可证目录）。GoFile 不提供 RAR 创建能力。
-- **Go 依赖**：见 MOCBear/Gofile 仓库的 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
+- **Go 依赖**：见 MOCBear/Gofile-Core 仓库的 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
 - **系统 WebView（不随应用分发）**：Windows 使用 Microsoft Edge WebView2 Runtime，macOS 使用系统 WKWebView，Linux 使用 WebKitGTK。它们由操作系统或系统包管理器提供，适用各自的许可证。
 
 ## Rust 依赖清单

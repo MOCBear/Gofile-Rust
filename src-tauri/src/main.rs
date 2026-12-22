@@ -1,4 +1,4 @@
-// GoFile 桌面客户端：Rust + Tauri 外壳，内嵌并管理 Go 核心子进程。
+// GoFile 桌面客户端：Rust + Tauri 外壳，内嵌并管理 Gofile-Core 子进程。
 //
 // 启动流程：
 //   - 创建窗口并显示本地启动页；
@@ -319,10 +319,8 @@ fn launch_backend(app: &AppHandle, logger: &Logger) -> Result<String, String> {
         .arg(&address)
         .arg("-sevenzip")
         .arg(&sevenzip)
-        // 桌面外壳自行嵌入页面并轮询上面的固定端口：关闭浏览器自动打开和
-        // 端口回退，避免后端静默换端口或弹出系统浏览器。
-        .arg("-open=false")
-        .arg("-auto-port=false")
+        // 核心 CLI 本身不会自动打开浏览器或切换端口；桌面外壳自行选择
+        // 回环端口并在 WebView 中承载页面。
         // 让 Go 后端在桌面外壳异常退出后自行发现并优雅关闭，避免留下孤儿进程。
         .env("GOFILE_DESKTOP_PARENT_PID", std::process::id().to_string())
         .stdin(Stdio::null())

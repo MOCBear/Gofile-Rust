@@ -4,8 +4,8 @@ version = "1.0.0"
 description = "GoFile 本地文件与 MySQL 管理工作台的桌面客户端"
 authors = ["MOCBear"]
 license-file = "../../LICENSE"
-repository = "https://github.com/MOCBear/Gofile"
-homepage = "https://github.com/MOCBear/Gofile"
+repository = "https://github.com/MOCBear/Gofile-Rust"
+homepage = "https://github.com/MOCBear/Gofile-Rust"
 edition = "2021"
 rust-version = "1.77.2"
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// 为 Rust-Gofile 准备随包资源：
-//   1. 从 GoFile 核心源码目录交叉编译 Go 核心为 gofile-server 旁挂程序（externalBin）；
+// 为 Gofile-Rust 准备随包资源：
+//   1. 从 Gofile-Core 源码目录交叉编译共享核心为 gofile-server 旁挂程序（externalBin）；
 //   2. 下载并校验对应平台的官方 7-Zip 26.06；
 //      - Linux/macOS：把 7zz 改名为 gofile-7zz 放进 binaries/，由 Tauri 作为
 //        externalBin 分发（避免安装到 /usr/bin/7zz 时与系统 7-Zip 包冲突）；
 //      - Windows：解压安装包，把 7z.exe 与 7z.dll 放进 resources/7zip/；
-//   3. 把 Rust-Gofile 自身和 GoFile 核心的许可证与第三方声明复制到
+//   3. 把 Gofile-Rust 自身和 Gofile-Core 的许可证与第三方声明复制到
 //      resources/licenses/。
 //
-// 用法：node scripts/prepare.mjs [--target <rust target triple>] [--gofile-source <dir>]
-// GoFile 核心源码目录优先级：--gofile-source > GOFILE_SOURCE 环境变量 > 并列目录 ../Gofile。
+// 用法：node scripts/prepare.mjs [--target <rust target triple>] [--core-source <dir>]
+// Gofile-Core 源码目录优先级：--core-source > GOFILE_CORE_SOURCE 环境变量 >
+// 并列目录 ../Gofile-Core。旧的 --gofile-source / GOFILE_SOURCE 仍兼容。
 // 目标三元组缺省时使用当前 rustc 宿主目标。目标必须是 Tauri/rustc 的三元组。
 // 下载文件缓存在 .cache/7zip/，可离线复用（校验摘要仍会执行）。
 
@@ -25,7 +26,7 @@ const srcTauri = path.join(projectRoot, "src-tauri");
 const binariesDir = path.join(srcTauri, "binaries");
 const resourcesDir = path.join(srcTauri, "resources");
 const cacheDir = path.join(projectRoot, ".cache", "7zip");
-const defaultGofileSource = path.resolve(projectRoot, "..", "Gofile");
+const defaultCoreSource = path.resolve(projectRoot, "..", "Gofile-Core");
 
 const SEVENZIP_VERSION = "26.06";
 const SEVENZIP_BASE_URL = `https://github.com/ip7z/7zip/releases/download/${SEVENZIP_VERSION}`;
@@ -59,7 +60,7 @@ function fail(message) {
 
 function parseArgs(argv) {
   let target = process.env.GOFILE_DESKTOP_TARGET || "";
-  let gofileSource = process.env.GOFILE_SOURCE || "";
+  let coreSource = process.env.GOFILE_CORE_SOURCE || process.env.GOFILE_SOURCE || "";
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--target" || arg === "-t") {
@@ -67,21 +68,23 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg.startsWith("--target=")) {
       target = arg.slice("--target=".length);
-    } else if (arg === "--gofile-source") {
-      gofileSource = argv[i + 1] || "";
+    } else if (arg === "--core-source" || arg === "--gofile-source") {
+      coreSource = argv[i + 1] || "";
       i += 1;
+    } else if (arg.startsWith("--core-source=")) {
+      coreSource = arg.slice("--core-source=".length);
     } else if (arg.startsWith("--gofile-source=")) {
-      gofileSource = arg.slice("--gofile-source=".length);
+      coreSource = arg.slice("--gofile-source=".length);
     } else if (arg === "--help" || arg === "-h") {
       console.log(
-        "Usage: node scripts/prepare.mjs [--target <rust-target-triple>] [--gofile-source <dir>]",
+        "Usage: node scripts/prepare.mjs [--target <rust-target-triple>] [--core-source <dir>]",
       );
       process.exit(0);
     } else {
       fail(`unknown argument: ${arg}`);
     }
   }
-  return { target: target.trim(), gofileSource: gofileSource.trim() };
+  return { target: target.trim(), coreSource: coreSource.trim() };
 }
 
 function hostTarget() {
@@ -245,21 +248,21 @@ function chmodTree(dir, fileMode, dirMode) {
   }
 }
 
-function stageLicenses(gofileSource) {
+function stageLicenses(coreSource) {
   const destination = path.join(resourcesDir, "licenses");
   fs.rmSync(destination, { recursive: true, force: true });
   fs.mkdirSync(path.join(destination, "third-party"), { recursive: true });
 
   const files = [
-    // Rust-Gofile 自身许可证与桌面外壳第三方声明。
+    // Gofile-Rust 自身许可证与桌面外壳第三方声明。
     [path.join(projectRoot, "LICENSE"), path.join(destination, "LICENSE")],
     [
       path.join(projectRoot, "THIRD_PARTY_NOTICES.md"),
       path.join(destination, "DESKTOP_THIRD_PARTY_NOTICES.md"),
     ],
-    // GoFile 核心与 Go 依赖的声明。
+    // Gofile-Core 与 Go 依赖的声明。
     [
-      path.join(gofileSource, "THIRD_PARTY_NOTICES.md"),
+      path.join(coreSource, "THIRD_PARTY_NOTICES.md"),
       path.join(destination, "THIRD_PARTY_NOTICES.md"),
     ],
   ];
@@ -267,7 +270,7 @@ function stageLicenses(gofileSource) {
     if (!fs.existsSync(source)) fail(`missing license file: ${source}`);
     fs.copyFileSync(source, target);
   }
-  fs.cpSync(path.join(gofileSource, "licenses"), path.join(destination, "third-party"), {
+  fs.cpSync(path.join(coreSource, "licenses"), path.join(destination, "third-party"), {
     recursive: true,
   });
   // 仓库中的部分许可证原文是只读的；tauri-build 在开发构建时会把资源复制到
@@ -275,7 +278,7 @@ function stageLicenses(gofileSource) {
   chmodTree(destination, 0o644, 0o755);
 }
 
-function buildBackend(target, config, gofileSource) {
+function buildBackend(target, config, coreSource) {
   console.log(`building Go backend for ${config.goos}/${config.goarch} ...`);
   const output = path.join(
     binariesDir,
@@ -294,7 +297,7 @@ function buildBackend(target, config, gofileSource) {
       output,
       "./cmd/gofile",
     ],
-    { cwd: gofileSource, env },
+    { cwd: coreSource, env },
   );
   return output;
 }
@@ -320,25 +323,31 @@ function removeStaleSevenZip(target, config) {
 }
 
 /**
- * 校验 GoFile 核心源码目录。桌面外壳向 Go 后端传入 -auto-port=false 并依赖
- * GOFILE_DESKTOP_PARENT_PID 父进程看护；旧版 GoFile main 不识别这些参数，
- * 提前报错比运行时神秘失败更清晰。
+ * 校验 Gofile-Core 源码目录。桌面外壳依赖核心 CLI 使用公开 app 包并保留
+ * GOFILE_DESKTOP_PARENT_PID 父进程看护；提前报错比运行时神秘失败更清晰。
  */
-function validateGofileSource(dir) {
+function validateCoreSource(dir) {
   for (const relative of ["go.mod", "cmd/gofile", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses"]) {
     if (!fs.existsSync(path.join(dir, relative))) {
       fail(
-        `GoFile core source "${dir}" is missing ${relative}. ` +
-          "Clone MOCBear/Gofile next to this repository (default ../Gofile) or set GOFILE_SOURCE.",
+        `Gofile-Core source "${dir}" is missing ${relative}. ` +
+          "Clone MOCBear/Gofile-Core next to this repository (default ../Gofile-Core) or set GOFILE_CORE_SOURCE.",
       );
     }
   }
+  const goMod = fs.readFileSync(path.join(dir, "go.mod"), "utf8");
+  if (!goMod.includes("module github.com/MOCBear/Gofile-Core")) {
+    fail(
+      `Gofile-Core source "${dir}" does not declare module github.com/MOCBear/Gofile-Core. ` +
+        "Update the checkout to the shared core repository.",
+    );
+  }
   const mainPath = path.join(dir, "cmd/gofile", "main.go");
   const mainSource = fs.existsSync(mainPath) ? fs.readFileSync(mainPath, "utf8") : "";
-  if (!mainSource.includes("auto-port")) {
+  if (!mainSource.includes('"github.com/MOCBear/Gofile-Core/app"')) {
     fail(
-      `GoFile core source "${dir}" does not support -auto-port. ` +
-        "Update the Gofile checkout to a revision that includes the desktop backend changes.",
+      `Gofile-Core source "${dir}" does not use the shared app package. ` +
+        "Update the Gofile-Core checkout to a revision that supports the desktop backend.",
     );
   }
   let hasWatchdog = false;
@@ -352,8 +361,8 @@ function validateGofileSource(dir) {
   }
   if (!hasWatchdog) {
     fail(
-      `GoFile core source "${dir}" does not support the desktop parent-process watchdog ` +
-        "(GOFILE_DESKTOP_PARENT_PID). Update the Gofile checkout to a revision that includes it.",
+      `Gofile-Core source "${dir}" does not support the desktop parent-process watchdog ` +
+        "(GOFILE_DESKTOP_PARENT_PID). Update the Gofile-Core checkout to a revision that includes it.",
     );
   }
 }
@@ -367,13 +376,13 @@ async function main() {
       `unsupported target "${target}". Supported targets: ${Object.keys(TARGETS).join(", ")}`,
     );
   }
-  const gofileSource = path.resolve(args.gofileSource || defaultGofileSource);
-  validateGofileSource(gofileSource);
+  const coreSource = path.resolve(args.coreSource || defaultCoreSource);
+  validateCoreSource(coreSource);
 
   fs.mkdirSync(binariesDir, { recursive: true });
   fs.mkdirSync(resourcesDir, { recursive: true });
 
-  const backend = buildBackend(target, config, gofileSource);
+  const backend = buildBackend(target, config, coreSource);
   const archive = await download(config.sevenzip);
   let sevenzip;
   if (config.family === "unix") {
@@ -382,10 +391,10 @@ async function main() {
     sevenzip = await stageSevenZipWindows(archive);
   }
   removeStaleSevenZip(target, config);
-  stageLicenses(gofileSource);
+  stageLicenses(coreSource);
 
   console.log(`\nstaged for ${target}:`);
-  console.log(`  Gofile core: ${gofileSource}`);
+  console.log(`  Gofile-Core: ${coreSource}`);
   console.log(`  Go backend:  ${path.relative(projectRoot, backend)}`);
   console.log(`  7-Zip:       ${path.relative(projectRoot, sevenzip)}`);
   console.log(`  licenses:    ${path.relative(projectRoot, path.join(resourcesDir, "licenses"))}`);

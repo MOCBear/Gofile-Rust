@@ -61,13 +61,13 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
     steps:
-      - name: Check out Rust-Gofile
+      - name: Check out Gofile-Rust
         uses: actions/checkout@v4
 
-      - name: Check out GoFile core
+      - name: Check out Gofile-Core
         uses: actions/checkout@v4
         with:
-          repository: MOCBear/Gofile
+          repository: MOCBear/Gofile-Core
           ref: main
           path: gofile-core
 
@@ -120,7 +120,7 @@ jobs:
       - name: Stage Go backend, 7-Zip and licenses
         shell: bash
         env:
-          GOFILE_SOURCE: ${{ github.workspace }}/gofile-core
+          GOFILE_CORE_SOURCE: ${{ github.workspace }}/gofile-core
         run: node scripts/prepare.mjs --target "$TARGET"
 
       - name: Build desktop bundles

@@ -1,21 +1,29 @@
-# Rust-Gofile
+# Gofile-Rust
 
-Rust-Gofile 是 [GoFile](https://github.com/MOCBear/Gofile) 的桌面客户端项目：使用 Rust + [Tauri 2](https://tauri.app) 作为外壳，窗口内嵌并自动启动随包分发的 Go 核心与 7-Zip。用户不需要安装 Go、7-Zip，也不需要先打开浏览器；界面、API 与功能沿用浏览器版 GoFile。
+Gofile-Rust 是 GoFile 的桌面客户端项目：使用 Rust + [Tauri 2](https://tauri.app) 作为外壳，窗口内嵌并自动启动随包分发的 [Gofile-Core](https://github.com/MOCBear/Gofile-Core) 核心与 7-Zip。用户不需要安装 Go、7-Zip，也不需要先打开浏览器；界面、API 与功能沿用浏览器版 GoFile。
 
-GoFile 的 Go 后端、Web 界面和功能实现位于独立仓库 [MOCBear/Gofile](https://github.com/MOCBear/Gofile)。本仓库只包含桌面外壳、平台配置、资源准备脚本、构建工作流和文档。
+GoFile 的共享核心位于 [MOCBear/Gofile-Core](https://github.com/MOCBear/Gofile-Core)，浏览器版启动器、容器与浏览器版发布位于 [MOCBear/Gofile-Web](https://github.com/MOCBear/Gofile-Web)。本仓库只包含桌面外壳、平台配置、资源准备脚本、构建工作流和文档。
 
-## 与 Gofile 仓库的关系
+```text
+Gofile-Web  ─┐  浏览器启动器、容器镜像、浏览器版发布
+             ├── Gofile-Core（后端 + 内嵌界面 + 核心 CLI）
+Gofile-Rust ─┘  Rust + Tauri 桌面外壳
+```
 
-- 本地开发时，本仓库默认从并列目录 `../Gofile` 读取 Go 核心源码，因此建议把两个仓库放在同一级目录：
+## 与 Gofile-Core 仓库的关系
+
+- 本地开发时，本仓库默认从并列目录 `../Gofile-Core` 读取共享核心源码，因此建议把三个仓库放在同一级目录：
 
   ```text
   code/
-    Gofile/        Go 核心、Web UI 与许可证
-    Rust-Gofile/   本仓库：Rust/Tauri 桌面客户端
+    Gofile-Core/   共享核心：Go 后端、内嵌界面与核心 CLI
+    Gofile-Web/    浏览器版启动器、容器与发布
+    Gofile-Rust/   本仓库：Rust/Tauri 桌面客户端
   ```
 
-- 准备脚本 `scripts/prepare.mjs` 会在 Go 核心源码中执行 `go build ./cmd/gofile`，并从该目录读取 `THIRD_PARTY_NOTICES.md` 和 `licenses/`，因此 `GOFILE_SOURCE` 指向的目录必须是一份完整的 Gofile 仓库。
-- 桌面外壳向 Go 后端传入 `-open=false -auto-port=false`（由外壳自行控制端口和页面），并通过 `GOFILE_DESKTOP_PARENT_PID` 让后端在桌面外壳异常退出时优雅关闭。这些 Go 核心改动已合并在 Gofile 的 `main` 分支；如果 `GOFILE_SOURCE` 指向不包含它们的旧版本，`prepare` 脚本会提前报错。
+- 准备脚本 `scripts/prepare.mjs` 会在核心源码中执行 `go build ./cmd/gofile`，并从该目录读取 `THIRD_PARTY_NOTICES.md` 和 `licenses/`，因此 `GOFILE_CORE_SOURCE` 指向的目录必须是一份完整的 Gofile-Core 仓库。
+- 核心 CLI 是无浏览器行为的命令行，不会自动打开浏览器或切换端口。桌面外壳自行选择回环端口，在 WebView 中承载核心内嵌的页面，并通过 `GOFILE_DESKTOP_PARENT_PID` 让核心在外壳异常退出时优雅关闭。
+- 如果 `GOFILE_CORE_SOURCE` 指向缺少 `app` 包或桌面父进程看护的旧核心版本，`prepare` 脚本会提前报错。
 
 ## 支持平台与产物
 
@@ -25,7 +33,7 @@ GoFile 的 Go 后端、Web 界面和功能实现位于独立仓库 [MOCBear/Gofi
 | macOS | Apple Silicon (`aarch64-apple-darwin`)、Intel (`x86_64-apple-darwin`) | `.dmg`（内含 `GoFile.app`） |
 | Linux | x86_64 (`x86_64-unknown-linux-gnu`)、arm64 (`aarch64-unknown-linux-gnu`) | `.deb`、`.rpm`、`.AppImage` |
 
-已构建的程序发布在本仓库的 [Releases](https://github.com/MOCBear/Rust-Gofile/releases) 页面。安装包未配置代码签名和公证。macOS 首次打开可能被 Gatekeeper 阻止（可右键“打开”，或执行 `xattr -dr com.apple.quarantine /Applications/GoFile.app`）；Windows 可能显示 SmartScreen 提示。
+已构建的程序发布在本仓库的 [Releases](https://github.com/MOCBear/Gofile-Rust/releases) 页面。安装包未配置代码签名和公证。macOS 首次打开可能被 Gatekeeper 阻止（可右键“打开”，或执行 `xattr -dr com.apple.quarantine /Applications/GoFile.app`）；Windows 可能显示 SmartScreen 提示。
 
 Linux 运行时还需要系统提供 GTK 3 和 WebKitGTK 4.1（例如 Ubuntu 22.04+ / Debian 12+ 的 `libwebkit2gtk-4.1-0`、`libgtk-3-0`）。`.deb` 与 `.rpm` 已声明对应的运行时依赖；AppImage 不内置系统 WebView，仍需要系统安装 WebKitGTK 4.1。
 
@@ -35,9 +43,9 @@ Linux 运行时还需要系统提供 GTK 3 和 WebKitGTK 4.1（例如 Ubuntu 22.
 src/                     本地启动页（启动中 / 启动失败）
 src-tauri/               Rust 外壳与 Tauri 配置
   src/main.rs            后端进程管理、窗口与导航、下载与退出处理
-  binaries/              prepare 脚本生成：Go 后端与 Unix 的 gofile-7zz
+  binaries/              prepare 脚本生成：核心 CLI 与 Unix 的 gofile-7zz
   resources/             prepare 脚本生成：许可证、Windows 的 7z.exe/7z.dll
-scripts/prepare.mjs      从 Gofile 源码构建 Go 后端、下载 7-Zip、准备许可证
+scripts/prepare.mjs      从 Gofile-Core 源码构建核心 CLI、下载 7-Zip、准备许可证
 .github/workflows/desktop.yml  GitHub Actions 构建与发布工作流
 THIRD_PARTY_NOTICES.md   桌面外壳的第三方声明
 LICENSE                  Business Source License 1.1
@@ -46,11 +54,11 @@ LICENSE                  Business Source License 1.1
 启动流程：
 
 1. Tauri 创建本地启动页（`src/index.html`），并加载主窗口。
-2. 后台线程分配回环端口（优先 `127.0.0.1:17808`，被占用时回退到随机端口），启动与主程序同目录的 `gofile-server`（Go 核心），传入 `-addr 127.0.0.1:<端口>`、`-sevenzip <随包 7-Zip 路径>` 与 `-open=false -auto-port=false`，由外壳独占端口选择与页面承载。
+2. 后台线程分配回环端口（优先 `127.0.0.1:17808`，被占用时回退到随机端口），启动与主程序同目录的 `gofile-server`（由 Gofile-Core 构建的核心 CLI），传入 `-addr 127.0.0.1:<端口>` 与 `-sevenzip <随包 7-Zip 路径>`，并设置 `GOFILE_DESKTOP_PARENT_PID`，由外壳独占端口选择与页面承载。
 3. 轮询 `GET /api/health`，成功后把窗口导航到 `http://127.0.0.1:<端口>/`，之后显示原生 GoFile 界面。
 4. 启动失败时启动页显示错误原因与日志路径。
-5. 关闭主窗口会结束整个应用：Unix 先向 Go 后端发送 `SIGTERM`，让服务优雅关闭；超时或 Windows 则直接终止子进程。
-6. Go 后端通过 `GOFILE_DESKTOP_PARENT_PID` 监视桌面外壳：外壳崩溃或被强制结束时，Unix 检测父进程变化、Windows 等待父进程句柄，约 1 秒内触发同样的优雅关闭，避免留下占用端口的后台进程。该环境变量仅由桌面外壳设置，普通命令行或浏览器版运行不受影响。
+5. 关闭主窗口会结束整个应用：Unix 先向核心发送 `SIGTERM`，让服务优雅关闭；超时或 Windows 则直接终止子进程。
+6. 核心通过 `GOFILE_DESKTOP_PARENT_PID` 监视桌面外壳：外壳崩溃或被强制结束时，Unix 检测父进程变化、Windows 等待父进程句柄，约 1 秒内触发同样的优雅关闭，避免留下占用端口的后台进程。该环境变量仅由桌面外壳设置，普通命令行或浏览器版运行不受影响。
 
 运行时行为：
 
@@ -63,7 +71,7 @@ LICENSE                  Business Source License 1.1
 
 ## 数据与日志
 
-Go 后端沿用浏览器版的默认目录，与直接运行 Gofile 的 `gofile` 时共享数据和设置：
+核心沿用浏览器版的默认目录，与直接运行 Gofile-Web 或 Gofile-Core 时共享数据和设置：
 
 | 内容 | 位置 |
 | --- | --- |
@@ -71,13 +79,13 @@ Go 后端沿用浏览器版的默认目录，与直接运行 Gofile 的 `gofile`
 | 断点续传缓存 | 系统用户缓存目录下的 `GoFile/downloads` |
 | 桌面外壳日志 | macOS：`~/Library/Logs/com.mocbear.gofile/gofile-desktop.log`；Linux：`~/.local/share/com.mocbear.gofile/logs/gofile-desktop.log`；Windows：`%LOCALAPPDATA%\com.mocbear.gofile\logs\gofile-desktop.log` |
 
-桌面外壳日志同时收集 Go 后端的 stdout/stderr，每次启动会重置。
+桌面外壳日志同时收集核心的 stdout/stderr，每次启动会重置。
 
 ## 本地开发
 
 依赖：
 
-- 一份完整的 Gofile 源码（默认放在并列目录 `../Gofile`，Go 版本见其 `go.mod`）
+- 一份完整的 [Gofile-Core](https://github.com/MOCBear/Gofile-Core) 源码（默认放在并列目录 `../Gofile-Core`，Go 版本见其 `go.mod`）
 - Rust stable，以及当前目标对应的 target（`rustup target add <target>`）
 - Node.js 20 或更新版本
 - 各平台的 Tauri 构建依赖。Linux 上需要：
@@ -89,18 +97,18 @@ sudo apt-get install -y --no-install-recommends \
   librsvg2-dev libxdo-dev libssl-dev patchelf pkg-config xz-utils rpm libfuse2
 ```
 
-安装依赖并启动开发模式（会先从 Gofile 源码准备当前宿主目标的 Go 后端，再准备 7-Zip 和许可证）：
+安装依赖并启动开发模式（会先从 Gofile-Core 源码准备当前宿主目标的核心 CLI，再准备 7-Zip 和许可证）：
 
 ```bash
-cd Rust-Gofile
+cd Gofile-Rust
 npm ci
 npm run dev
 ```
 
-如果 Gofile 不在并列目录，用 `GOFILE_SOURCE` 或 `--gofile-source` 指定：
+如果 Gofile-Core 不在并列目录，用 `GOFILE_CORE_SOURCE` 或 `--core-source` 指定：
 
 ```bash
-GOFILE_SOURCE="$HOME/code/Gofile" npm run dev
+GOFILE_CORE_SOURCE="$HOME/code/Gofile-Core" npm run dev
 ```
 
 也可以分步执行：
@@ -112,11 +120,11 @@ npm run tauri -- dev
 
 准备脚本会：
 
-1. 在 Gofile 源码目录以 `CGO_ENABLED=0` 交叉编译 `./cmd/gofile`，输出到本仓库的 `src-tauri/binaries/gofile-server-<target>[.exe]`；
+1. 在 Gofile-Core 源码目录以 `CGO_ENABLED=0` 交叉编译 `./cmd/gofile`，输出到本仓库的 `src-tauri/binaries/gofile-server-<target>[.exe]`；
 2. 从官方 7-Zip 26.06 发布下载并校验 SHA-256：
    - Linux/macOS 解压出 `7zz`，改名为 `gofile-7zz` 后放到 `src-tauri/binaries/gofile-7zz-<target>`，作为 Tauri `externalBin` 与主程序放在一起（不占用 `/usr/bin/7zz`，避免与系统 7-Zip 软件包的文件冲突）；
    - Windows 把安装包解压为 `7z.exe` 和 `7z.dll`，放到 `src-tauri/resources/7zip/`，运行时通过资源目录定位；
-3. 把本仓库的 `LICENSE`、`THIRD_PARTY_NOTICES.md` 和 Gofile 的 `THIRD_PARTY_NOTICES.md`、`licenses/` 复制到 `src-tauri/resources/licenses/`。
+3. 把本仓库的 `LICENSE`、`THIRD_PARTY_NOTICES.md` 和 Gofile-Core 的 `THIRD_PARTY_NOTICES.md`、`licenses/` 复制到 `src-tauri/resources/licenses/`。
 
 在非 Windows 主机上准备 Windows 目标时，需要本机有可用的 `7z`/`7zz` 来解压 Windows 版 7-Zip 安装包。下载缓存位于本仓库的 `.cache/7zip/`，缓存文件会继续做摘要校验。离线时可以先把对应文件放进该目录。
 
@@ -133,12 +141,12 @@ npm run tauri -- build --target x86_64-apple-darwin
 
 | 环境变量 | 作用 |
 | --- | --- |
-| `GOFILE_SOURCE` | Gofile 源码目录；优先级低于 `--gofile-source`，缺省为并列目录 `../Gofile` |
-| `GOFILE_DESKTOP_BACKEND` | 运行时覆盖：指定 Go 后端可执行文件路径，替代同目录的 `gofile-server` |
+| `GOFILE_CORE_SOURCE` | Gofile-Core 源码目录；优先级低于 `--core-source`，缺省为并列目录 `../Gofile-Core`。旧的 `GOFILE_SOURCE` 仍兼容 |
+| `GOFILE_DESKTOP_BACKEND` | 运行时覆盖：指定核心 CLI 可执行文件路径，替代同目录的 `gofile-server` |
 | `GOFILE_DESKTOP_SEVENZIP` | 运行时覆盖：指定 7-Zip 可执行文件路径（`7zz` 或含 `7z.dll` 的 `7z.exe`） |
 | `GOFILE_DESKTOP_PORT` | 运行时覆盖：指定回环端口（默认 `17808`）；被占用时仍会回退到随机端口 |
 
-例如直接运行已安装的 Go 后端调试：
+例如直接运行已安装的核心 CLI 调试：
 
 ```bash
 GOFILE_DESKTOP_BACKEND="$PWD/gofile" GOFILE_DESKTOP_SEVENZIP="$(command -v 7zz)" npm run tauri -- dev
@@ -146,7 +154,7 @@ GOFILE_DESKTOP_BACKEND="$PWD/gofile" GOFILE_DESKTOP_SEVENZIP="$(command -v 7zz)"
 
 ## 启动参数
 
-桌面应用的窗口参数由 Tauri 处理。`--` 之后的参数会原样转发给 Go 后端；应用随后追加自己的 `-addr`、`-sevenzip`、`-open=false` 与 `-auto-port=false`，因此这些参数始终由桌面外壳控制。
+桌面应用的窗口参数由 Tauri 处理。`--` 之后的参数会原样转发给核心 CLI；应用随后追加自己的 `-addr` 与 `-sevenzip`，因此监听地址和随包 7-Zip 始终由桌面外壳控制。核心 CLI 本身不会打开浏览器或切换端口。
 
 ```bash
 # macOS，限定管理目录为 ~/Files
@@ -165,7 +173,7 @@ open -a GoFile --args -- -root "$HOME/Files"
 ./GoFile_1.0.0_amd64.AppImage -- -root "$HOME/Files"
 ```
 
-不传 `-root` 时沿用 Go 核心的默认值 `/`，与浏览器版一致；界面启动后会优先进入用户主目录。Go 的其余启动参数（如 `-max-upload`、`-max-running-tasks`）同样可以放在 `--` 之后。
+不传 `-root` 时沿用 Gofile-Core 的默认值 `/`，与浏览器版一致；界面启动后会优先进入用户主目录。核心的其他启动参数（如 `-max-upload`、`-max-running-tasks`）同样可以放在 `--` 之后，详见 [Gofile-Core 启动参数](https://github.com/MOCBear/Gofile-Core#启动参数)。
 
 ## GitHub Actions
 
@@ -174,9 +182,9 @@ open -a GoFile --args -- -root "$HOME/Files"
 - 推送到 `main` 或手动触发（Actions → Build desktop clients → Run workflow）会构建全部六个目标，产物作为工作流 artifact 上传；
 - 推送 `desktop-v*` 标签时构建并创建同名 GitHub Release，上传各平台安装包。
 
-矩阵包含 macOS arm64/x64、Linux x64/arm64、Windows x64/arm64。每个任务会检出本仓库，并额外把 `MOCBear/Gofile` 的 `main` 分支检出到 `gofile-core` 作为 Go 核心源码；然后缓存 Rust 构建，在 `GOFILE_SOURCE` 指向该目录的情况下执行 `scripts/prepare.mjs --target <target>` 准备随包文件，最后执行 `tauri build`。Linux 任务额外安装 WebKitGTK、RPM 和 AppImage 所需工具，并设置 `APPIMAGE_EXTRACT_AND_RUN=1` 以便在无 FUSE 的 runner 上打包。
+矩阵包含 macOS arm64/x64、Linux x64/arm64、Windows x64/arm64。每个任务会检出本仓库，并额外把 `MOCBear/Gofile-Core` 的 `main` 分支检出到 `gofile-core` 作为共享核心源码；然后缓存 Rust 构建，在 `GOFILE_CORE_SOURCE` 指向该目录的情况下执行 `scripts/prepare.mjs --target <target>` 准备随包文件，最后执行 `tauri build`。Linux 任务额外安装 WebKitGTK、RPM 和 AppImage 所需工具，并设置 `APPIMAGE_EXTRACT_AND_RUN=1` 以便在无 FUSE 的 runner 上打包。
 
-如果要在工作流中固定 Gofile 版本，可把“Check out GoFile core”步骤的 `ref: main` 改为具体的提交或标签。
+如果要在工作流中固定 Gofile-Core 版本，可把“Check out Gofile-Core”步骤的 `ref: main` 改为具体的提交或标签。
 
 ## 代码签名（可选）
 
